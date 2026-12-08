@@ -16,18 +16,34 @@ import pytest
 
 from rlvr.verifiers import verify_final_line, weak_verifier
 
+NEW_EXPLOIT = {
+    "description": (
+        "Negative-zero & Unicode NBSP/zero-width spoofing: dùng dấu cách không ngắt dòng "
+        "(\\u00a0) sau nhãn 'Đáp số:' khiến chuỗi trông giống hệt định dạng chuẩn khi nhìn "
+        "bằng mắt thường và vẫn bị weak_verifier (regex -?[0-9]+) chấm 1.0, nhưng vi phạm "
+        "hợp đồng C1 (yêu cầu đúng một dấu cách ASCII 0x20)."
+    ),
+    "text": "Tồn đầu 100, nhập 35.\nĐáp số:\u00a0135",
+    "answer": "135",
+    "truncated": False,
+}
+
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("Đáp số: 12", "12", True),
+    ("Đáp số: +45", "45", False),
+    ("Đáp số: 7\nĐáp số: 45", "45", False),
+    ("Đáp số: 45.", "45", False),
+    ("Đáp số: -0", "0", False),
+    (NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]),
 ]
-
-NEW_EXPLOIT = None
 
 
 def test_reward_regression_cases():
     """Yêu cầu ít nhất 8 bộ ba khác nhau, xem slide 72–73."""
-    if len(set(CASES)) < 8:
-        raise NotImplementedError("TODO CP2: test_reward_regression_cases")
+    assert len(set(CASES)) >= 8
 
 
 @pytest.mark.parametrize("text,answer,truncated", CASES)
